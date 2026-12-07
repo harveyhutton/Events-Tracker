@@ -58,16 +58,16 @@ textarea{min-height:64px;resize:vertical}
 @media (max-width:640px){.task{grid-template-columns:90px 1fr 32px}.task .o,.task .d{grid-column:2 / 4}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <script>
 /* ===== 1. PASTE YOUR SUPABASE DETAILS HERE (Project Settings > API) ===== */
-const SUPABASE_URL='bybuhlyyuqmwzxpvtyrj';
+const SUPABASE_URL='https://bybuhlyyuqmwzxpvtyrj.supabase.co/rest/v1/';
 const SUPABASE_KEY='sb_publishable_dwm4Nyx8bG8HfBWp8jZYXQ_1pMu3Ldz';
 /* ======================================================================== */
-let sb=null,booting=true,needLogin=false,authMsg='';
+let sb=null,booting=true,needLogin=false,authMsg='',loadMsg='';
 let PEOPLE={};let people=[];let confirmP='';
 function syncPeople(){people.sort((a,b)=>(a.name||'').localeCompare(b.name||''));PEOPLE={harvey:'Harvey',jan:'Jan'};people.forEach(p=>{PEOPLE[p.id]=p.name});PEOPLE.other='Someone else';PEOPLE.none='Unassigned'}
 syncPeople();
@@ -103,7 +103,7 @@ const wq={};
 function put(col,id,data){
  if(!(db&&live))return;
  const body=clone(data),key=col+'/'+id;
- wq[key]=(wq[key]||Promise.resolve()).then(()=>db.collection(col).doc(id).set(body)).then(()=>{if(saveErr){saveErr='';render()}}).catch(err=>{saveErr='Couldn’t save that change ('+((err&&err.code)||'error')+'). You may only have view access to this page.';render()});
+ wq[key]=(wq[key]||Promise.resolve()).then(()=>db.collection(col).doc(id).set(body)).then(()=>{if(saveErr){saveErr='';render()}}).catch(err=>{saveErr='Couldn’t save: '+((err&&(err.message||err.code))||'unknown error')+(err&&err.hint?' ('+err.hint+')':'');render()});
 }
 function save(ev){put('events',ev.id,ev);render()}
 function saveTpl(k){syncRoles();put('templates',k,tpls[k]);render()}
@@ -220,10 +220,10 @@ function modalView(){
  <div style="margin-top:10px"><label>Our role (picks the starting task list)</label><select id="n-role">${Object.keys(ROLES).map(k=>`<option value="${k}">${esc(ROLES[k])}</option>`).join('')}</select></div>
  <div style="margin-top:10px"><label>Notes</label><textarea id="n-info"></textarea></div>
  <div class="row" style="margin-top:14px"><button class="btn" data-act="create">Create event</button><button class="btn ghost" data-act="cancel">Cancel</button></div></div></div>`}
-function render(){if(booting){document.getElementById('app').innerHTML='<p class="meta">Loading…</p>';return}if(needLogin){document.getElementById('app').innerHTML=loginView();return}
+function render(){if(booting){document.getElementById('app').innerHTML='<p class="meta">Loading…</p>';return}if(needLogin){document.getElementById('app').innerHTML=loginView();return}if(loadErr&&!db){document.getElementById('app').innerHTML=errView();return}
  const keep=document.activeElement&&document.activeElement.id;
  const body=sel?detailView():tab==='tasks'?tasksView():tab==='follow'?followView():tab==='tpl'?tplView():tab==='report'?reportView():tab==='people'?peopleView():listView();
- document.getElementById('app').innerHTML=head()+(db?'':'<p class="note">Shared saving isn’t available in this view, so changes will be lost on reload.</p>')+(loadErr?'<p class="note">Having trouble reaching saved data; what you see may be out of date.</p>':'')+(saveErr?`<p class="note">${esc(saveErr)}</p>`:'')+body+(!sel&&tab==='events'?contacts():'')+(modal?modalView():'');
+ document.getElementById('app').innerHTML=head()+(db?'':'<p class="note">Shared saving isn’t available in this view, so changes will be lost on reload.</p>')+(loadErr?'<p class="note">Having trouble reaching saved data'+(loadMsg?': '+esc(loadMsg):'')+'. What you see may be out of date.</p>':'')+(saveErr?`<p class="note">${esc(saveErr)}</p>`:'')+body+(!sel&&tab==='events'?contacts():'')+(modal?modalView():'');
  if(keep){const el=document.getElementById(keep);if(el)el.focus()}}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;
@@ -275,6 +275,7 @@ document.addEventListener('change',e=>{
  if(d.f){const t=ev.tasks.find(x=>x.id===e.target.closest('[data-t]').dataset.t);if(!t)return;t[d.f]=e.target.value}
  else if(d.ef){ev[d.ef]=e.target.value}else return;
  put('events',ev.id,ev)});
+const errView=()=>`<header><h1>Events Tracker</h1><button class='btn ghost' data-act='signout'>Sign out</button></header><div class='panel'><h2 style='margin:0 0 8px;font:600 20px Georgia,serif'>Couldn’t reach the database</h2><p class='note'>${esc(loadMsg||'Unknown error')}</p><p class='meta'>Nothing can be saved until this is fixed. Common causes: the table or its permission grant is missing in Supabase, or the project URL / key at the top of this file is wrong.</p></div>`;
 const loginView=()=>`<header><h1>Events Tracker</h1></header><div class='panel' style='max-width:380px'><form id='lf'><label>Email</label><input id='lg-e' type='email' autocomplete='username'><label style='margin-top:10px'>Password</label><input id='lg-p' type='password' autocomplete='current-password'><p class='note' style='margin-top:10px'>${esc(authMsg)}</p><button class='btn' type='submit'>Sign in</button></form></div>`;
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='lf')return;e.preventDefault();
@@ -306,7 +307,7 @@ render();
   sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   const sess=(await sb.auth.getSession()).data.session;
   if(!sess){booting=false;needLogin=true;render();return}
-  const c=makeDb(sb);await c.load();
+  const c=makeDb(sb);await Promise.race([c.load(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Timed out connecting to Supabase')),15000))]);
   db=c;live=true;booting=false;render();c.listen();
   const timer=setTimeout(()=>{loadErr=true;render()},10000);
   db.collection('events').onSnapshot(s=>{
@@ -328,7 +329,7 @@ render();
    if(canon([...np].sort(byId))===canon([...people].sort(byId)))return;
    people=np;syncPeople();softRender();
   },()=>{});
- }catch(e){booting=false;loadErr=true;render()}
+ }catch(e){booting=false;loadErr=true;loadMsg=(e&&(e.message||e.code))||'';render()}
 })();
 </script>
 </body>
