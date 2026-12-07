@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Events Tracker</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1f2328;--mut:#6b7280;--line:#e4e2dc;--acc:#2f5d50;--accbg:#e3efea;--todo:#9ca3af;--doing:#d98b1f;--done:#2f8f5b;--warn:#c2410c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17191a;--card:#212426;--tx:#ececea;--mut:#9aa0a6;--line:#33373a;--acc:#6fbfa6;--accbg:#223a33;--warn:#f08a5d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17191a;--card:#212426;--tx:#ececea;--mut:#9aa0a6;--line:#33373a;--acc:#6fbfa6;--accbg:#223a33;--warn:#f08a5d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+h1{font:600 24px/1.2 Georgia,"Times New Roman",serif;margin:0}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#10201a}}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.tabs,.chips{display:flex;gap:6px;flex-wrap:wrap}
+.tab,.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 13px;font-size:14px}
+.tab.on,.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab.on,:root:not([data-theme="light"]) .chip.on{color:#10201a}}
+.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px}.stat span{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;text-align:left}
+.card:hover{border-color:var(--acc)}
+.card h3{margin:0 0 4px;font-size:17px}
+.meta{color:var(--mut);font-size:13px}
+.badge{display:inline-block;background:var(--accbg);color:var(--acc);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;margin-bottom:6px}
+.prog{height:6px;background:var(--line);border-radius:4px;margin:10px 0 6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--done)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+textarea{min-height:64px;resize:vertical}
+.task{display:grid;grid-template-columns:96px 1fr 200px 140px 32px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.task .tt small{display:block;color:var(--mut);font-size:12px}
+.task.done .tt input{text-decoration:line-through;color:var(--mut)}
+.st{border:0;border-radius:999px;padding:5px 8px;font-size:12px;font-weight:700;color:#fff;background:var(--todo)}
+.st.doing{background:var(--doing)}.st.done{background:var(--done)}
+.x{background:transparent;border:0;color:var(--mut);font-size:18px}
+.over{color:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.banner{background:var(--accbg);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}details.ct{margin-top:20px}details.ct p{margin:5px 0;font-size:14px}
+.asg{display:flex;gap:4px;flex-wrap:wrap}.ab{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px}.ab.on{background:var(--acc);color:#fff;border-color:var(--acc)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ab.on{color:#10201a}}.trow{display:grid;grid-template-columns:1fr 90px 32px;gap:8px;margin-bottom:6px}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.note{font-size:13px;color:var(--warn);margin:0 0 10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px 14px;overflow:auto;z-index:20}
+.modal .panel{max-width:560px;width:100%}
+@media (max-width:640px){.task{grid-template-columns:90px 1fr 32px}.task .o,.task .d{grid-column:2 / 4}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+/* ===== 1. PASTE YOUR SUPABASE DETAILS HERE (Project Settings > API) ===== */
+const SUPABASE_URL='bybuhlyyuqmwzxpvtyrj';
+const SUPABASE_KEY='sb_publishable_dwm4Nyx8bG8HfBWp8jZYXQ_1pMu3Ldz';
+/* ======================================================================== */
+let sb=null,booting=true,needLogin=false,authMsg='';
+let PEOPLE={};let people=[];let confirmP='';
+function syncPeople(){people.sort((a,b)=>(a.name||'').localeCompare(b.name||''));PEOPLE={harvey:'Harvey',jan:'Jan'};people.forEach(p=>{PEOPLE[p.id]=p.name});PEOPLE.other='Someone else';PEOPLE.none='Unassigned'}
+syncPeople();
+const STAT={todo:'To do',doing:'In progress',done:'Done'};
+let ROLES={};
+/* [task, days before the event it is due (negative = after)] */
+const TEMPLATES={
+ full:[['Define event aims and target audience',60],['Complete the Event Plan (F406) with a task timeline',60],['Agree marketing strategy and social media / marketing plan with Marketing (marketing@hutton.ac.uk)',56],['Write key messaging (date, time, location, speakers, programme)',56],['List key stakeholders and keep them updated',56],['Set event budget (income and expenses)',56],['Book room via Outlook (check capacity)',56],['Add accessibility note and privacy notice to invites / registration',42],['Set up Eventbrite page with Comms (F407)',42],['Request graphic design via Service Desk (4 weeks’ notice)',28],['Request photography / videography via Service Desk',28],['Add photo / filming statement to booking page and invites',28],['Check inclusive adaptations (access, hearing loop, dietary, quiet room, lighting)',28],['Send catering request to Elior – Canteen and Hospitality form (1 month’s notice)',30],['Send direct email invites',28],['Schedule social media posts',28],['Request parking reservation from HSQE / Estates via Service Desk (2 weeks’ notice)',14],['Request room layout change from Estates (2 weeks’ notice)',14],['Request event inventory from events@hutton.ac.uk (2 weeks’ notice)',14],['Request printing via Service Desk (2 weeks’ notice)',14],['Submit RA002 Indoor Risk Assessment (or F282 + RA003 if outdoor) to HSQE',14],['Notice on Connect / Weekly Bulletin (to internalcomms by the Friday before)',10],['Tell employees about reserved parking (Connect + Weekly Bulletin)',7],['Produce A3 parking signs / collect signposts',7],['Contact first aider and confirm they are on site',7],['Prepare call sheet and event brief (F-docs, set-up timings, volunteers)',7],['Submit F283 Expected Visitor List to Main Reception (5 days before)',5],['Prepare attendee registration list and name badges',3],['Submit visitor details to Main Reception (24 hours before)',1],['Safety and fire briefing to attendees (host is Fire Warden)',0],['Photos and video on the day',0],['Return event inventory clean and report damage',-2],['Send thank-yous (speakers, volunteers, Estates)',-3],['Send feedback forms (F404 attendees, F405 employees)',-3],['Social media wrap-up',-3],['Post-event report (F408)',-14],['Finalise budget',-14]],
+ marketing:[['Agree marketing strategy and objectives with the organiser',56],['Create social media / marketing plan and posting schedule',49],['Get event details and key messaging from organiser',49],['Gather logos, images and brand assets',42],['Set up Eventbrite page (F407) if ticketed',42],['Request graphic design via Service Desk (4 weeks’ notice)',35],['Write press release',28],['Schedule social posts (Facebook, Instagram, Twitter, LinkedIn)',28],['Add accessibility note, privacy notice and photo statement to event page',28],['Send direct email invites / mailer',21],['Arrange photography / videography via Service Desk',21],['Request printing via Service Desk (2 weeks’ notice)',14],['Notice on Connect / Weekly Bulletin (to internalcomms by the Friday before)',10],['Capture content on the day',0],['Social media wrap-up',-3],['Marketing report (reach, engagement, ticket sales)',-10]],
+ external:[['Confirm booking, stand size and fee',60],['Agree aims and who we want to meet',45],['Agree who is staffing the stand',42],['Confirm stand details and set-up / pack-down times with organiser',28],['Request graphic design for banners / flyers via Service Desk (4 weeks’ notice)',35],['Agree marketing strategy and social media plan (before, during, after)',28],['Book travel and accommodation',28],['Check organiser’s health and safety requirements and send any documents',21],['Request event inventory (pull ups, tablecloths, pop ups, flags) from events@hutton.ac.uk',21],['Arrange transport / van hire',14],['Prepare stand content, handouts and giveaways',14],['Prepare lead capture with privacy notice',14],['Schedule pre-event social posts',14],['Staff briefing and kit check',3],['Pack and load equipment',1],['Photos and video on the day',0],['Return inventory clean and report damage',-2],['Social media wrap-up',-2],['Follow up leads and contacts',-5],['Debrief and short report (what worked, cost, leads)',-10]],
+ custom:[]};
+const norm=a=>(a||[]).map(x=>Array.isArray(x)?{t:x[0],d:x[1]}:{t:x.t,d:(x.d===''||x.d==null)?null:Number(x.d)});
+const DEFNAMES={full:'Whole event',marketing:'Marketing only',external:'External'};
+const defTpls=()=>{const o={};Object.keys(DEFNAMES).forEach(k=>o[k]={name:DEFNAMES[k],tasks:norm(TEMPLATES[k])});return o};
+let tpls=defTpls(),tplSel='full';
+function syncRoles(){ROLES={};Object.keys(tpls).forEach(k=>ROLES[k]=tpls[k].name);ROLES.custom='Custom'}
+syncRoles();
+let events=[],sel=null,tab='events',filter='all',modal=false,confirmDel=false,db=null,live=false,loadErr=false,saveErr='',rpMsg='',dlns=null;
+let R={mode:'month',st:'both',m:new Date().toISOString().slice(0,7),y:String(new Date().getFullYear()),e:''};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>new Date().toISOString().slice(0,10);
+const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'Date TBC';
+const who=t=>t.o==='other'?(t.on||'Someone else'):(PEOPLE[t.o||'none']||'Former team member');
+const needsChase=t=>{const o=t.o||'none';if(o==='none'||o==='harvey'||o==='jan')return false;if(o==='other')return true;const p=people.find(x=>x.id===o);return p?p.chase!==false:true};
+const addDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const mk=(txt,days,date)=>({id:uid(),t:txt,s:'todo',o:'none',on:'',due:(date&&days!=null)?addDays(date,-days):'',fu:'',lc:''});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);
+const byId=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
+const uk=d=>d?d.split('-').reverse().join('/'):'';
+const wq={};
+function put(col,id,data){
+ if(!(db&&live))return;
+ const body=clone(data),key=col+'/'+id;
+ wq[key]=(wq[key]||Promise.resolve()).then(()=>db.collection(col).doc(id).set(body)).then(()=>{if(saveErr){saveErr='';render()}}).catch(err=>{saveErr='Couldn’t save that change ('+((err&&err.code)||'error')+'). You may only have view access to this page.';render()});
+}
+function save(ev){put('events',ev.id,ev);render()}
+function saveTpl(k){syncRoles();put('templates',k,tpls[k]);render()}
+function softRender(){const a=document.activeElement;if(modal||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&document.getElementById('app').contains(a)))return;render()}
+const fuRows=()=>{const r=[];events.forEach(e=>(e.tasks||[]).forEach(t=>{if(needsChase(t)&&t.s!=='done')r.push([e,t])}));return r.sort((a,b)=>(a[1].fu||'').localeCompare(b[1].fu||''))};
+const fuDue=()=>fuRows().filter(r=>(r[1].fu||'')<=today()).length;
+const fuBanner=()=>{const n=fuDue();return n?`<div class='banner'><span><b>${n} task${n===1?'':'s'}</b> waiting on someone else ${n===1?'needs':'need'} chasing.</span><button class='btn' data-act='tab' data-v='follow'>View follow-ups</button></div>`:''};
+const followView=()=>{const rows=fuRows();return `<div class='bar'><span class='meta'>Tasks given to someone else. Chase them when the date comes round, then press Chased.</span></div><div class='panel' style='padding:4px 16px'>${rows.length?rows.map(([e,t])=>{const due=(t.fu||'')<=today();return `<div class='task fu' data-ev='${e.id}' data-t='${t.id}'><button class='st ${t.s}' data-act='cycle'>${STAT[t.s]}</button><div class='tt'><small>${esc(e.name)} · with <b>${esc(who(t))}</b>${t.lc?' · last chased '+fmt(t.lc):''}</small><input data-f='t' value='${esc(t.t)}'></div><div class='d'><input type='date' data-f='fu' value='${esc(t.fu)}' class='${due?'over':''}' title='Chase by'></div><button class='btn ghost' data-act='chased'>Chased</button><button class='x' data-act='open' data-ev='${e.id}' title='Open event'>→</button></div>`}).join(''):'<div class="empty">Nothing is waiting on anyone else.</div>'}</div>`};
+const contacts=()=>`<details class='ct panel'><summary><strong>Key contacts and lead times</strong></summary><p><b>Comms first contact:</b> Sharon Simpson, sharon.simpson@hutton.ac.uk · <b>Events:</b> events@hutton.ac.uk · <b>Marketing:</b> marketing@hutton.ac.uk · <b>Internal comms:</b> internalcomms@hutton.ac.uk</p><p><b>Reception:</b> reception.useraberdeen@hutton.ac.uk, reception.userdundee@hutton.ac.uk · <b>HSQE:</b> HSQE@hutton.ac.uk · <b>Catering (Elior):</b> jhi.invergowriehospitality@elior.co.uk, jhi.cragiebucklerhospitality@elior.co.uk</p><p><b>Lead times:</b> graphic design 4 weeks · catering 1 month · printing, inventory, parking, room layout and risk assessment 2 weeks · Expected Visitor List 5 days · visitor details to Reception 24 hours · Weekly Bulletin items by the Friday before (published Monday).</p></details>`;
+function stats(list){let a=0,b=0,c=0;list.forEach(e=>(e.tasks||[]).forEach(t=>{t.s==='done'?c++:t.s==='doing'?b++:a++}));return{a,b,c}}
+function match(t){return filter==='all'||(t.o||'none')===filter}
+function taskRow(ev,t,showEv){
+ const od=t.due&&t.due<today()&&t.s!=='done';
+ return `<div class="task ${t.s}" data-ev="${ev.id}" data-t="${t.id}">
+ <button class="st ${t.s}" data-act="cycle" title="Click to change status">${STAT[t.s]}</button>
+ <div class="tt">${showEv?`<small>${esc(ev.name)}</small>`:''}<input data-f="t" value="${esc(t.t)}"></div>
+ <div class="o"><div class="asg">${Object.keys(PEOPLE).filter(k=>k!=='none').map(k=>`<button class="ab ${t.o===k?'on':''}" data-act="assign" data-v="${k}" title="Click again to unassign">${esc(PEOPLE[k])}</button>`).join('')}<button class="ab" data-act="tab" data-v="people" title="Add or manage people">+</button></div>${t.o==='other'?`<input data-f="on" placeholder="Name" value="${esc(t.on)}" style="margin-top:4px">`:''}${needsChase(t)?`<small class="meta">Chase by</small><input type="date" data-f="fu" value="${esc(t.fu)}">`:''}</div>
+ <div class="d"><input type="date" data-f="due" value="${esc(t.due)}" class="${od?'over':''}"></div>
+ <button class="x" data-act="deltask" title="Remove task">×</button></div>`}
+function tplView(){
+ const keys=Object.keys(tpls);if(!tpls[tplSel])tplSel=keys[0];
+ const T=tpls[tplSel],isDef=!!DEFNAMES[tplSel];
+ return `<div class='bar'><div class='chips'>${keys.map(k=>`<button class='chip ${k===tplSel?'on':''}' data-act='tplsel' data-v='${k}'>${esc(tpls[k].name)}</button>`).join('')}</div><button class='btn' data-act='newtpl'>+ New template</button></div>
+ <p class='meta'>Templates are the starting task lists for each role (a new template also becomes a role). Changes apply to events you create, or fill from a template, from now on; tasks already on events stay as they are. “Days before” is how long before the event the task is due: use a minus number for after the event, or leave it blank for no due date.</p>
+ <div class='panel' data-tpl='${tplSel}'><div class='fields'><div><label>Template name</label><input data-tf='name' value='${esc(T.name)}'></div></div>
+ <div style='margin-top:12px'>${T.tasks.map((x,i)=>`<div class='trow' data-i='${i}'><input data-tf='t' value='${esc(x.t)}'><input type='number' data-tf='d' value='${x.d==null?'':x.d}' placeholder='days' title='Days before the event'><button class='x' data-act='deltt' title='Remove'>×</button></div>`).join('')||'<div class="empty">No tasks in this template yet.</div>'}</div>
+ <div class='row' style='margin-top:12px'><div style='flex:1;min-width:200px'><label>Add a task</label><input id='ntt' placeholder='Task'></div><div style='width:90px'><label>Days before</label><input id='ntd' type='number'></div><button class='btn' data-act='addtt'>Add</button></div>
+ <div class='row' style='margin-top:14px'>${isDef?`<button class='btn ghost' data-act='resettpl'>${confirmDel?'Click again to reset':'Reset to original'}</button>`:`<button class='btn danger' data-act='deltpl'>${confirmDel?'Click again to delete':'Delete template'}</button>`}</div></div>`}
+function reportRows(){
+ const out=[];
+ events.forEach(e=>{
+  if(R.mode==='event'&&e.id!==R.e)return;
+  (e.tasks||[]).forEach(t=>{
+   if(t.s==='todo'||(R.st!=='both'&&t.s!==R.st))return;
+   const when=(t.s==='done'?t.dn:t.ip)||'',fd=when||e.date||'';
+   if(R.mode==='month'&&fd.slice(0,7)!==R.m)return;
+   if(R.mode==='year'&&fd.slice(0,4)!==R.y)return;
+   out.push([e.name,e.date||'',ROLES[e.role]||'Custom',t.t,STAT[t.s],who(t),t.ip||'',t.dn||'',t.due||'']);
+  })});
+ return out.sort((a,b)=>(a[7]||a[6]||a[1]).localeCompare(b[7]||b[6]||b[1]));
+}
+function reportView(){
+ const n=reportRows().length,chip=(act,v,on,l)=>`<button class='chip ${on?'on':''}' data-act='${act}' data-v='${v}'>${l}</button>`;
+ const evOpts=[...events].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(e=>`<option value='${e.id}' ${R.e===e.id?'selected':''}>${esc(e.name)}</option>`).join('');
+ return `<div class='panel'><h2 style='margin:0 0 6px;font:600 20px Georgia,serif'>Download a report</h2>
+ <p class='meta'>An Excel file of tasks that are in progress or done, showing who they were assigned to and when they were started and completed. Tasks updated before dates were recorded have no dates, so they are placed by their event’s date.</p>
+ <label>Report by</label><div class='chips'>${chip('rpmode','month',R.mode==='month','Month')}${chip('rpmode','year',R.mode==='year','Year')}${chip('rpmode','event',R.mode==='event','Event')}${chip('rpmode','all',R.mode==='all','Everything')}</div>
+ <div style='margin:12px 0;max-width:280px'>${R.mode==='month'?`<label>Month</label><input type='month' data-rp='m' value='${esc(R.m)}'>`:R.mode==='year'?`<label>Year</label><input type='number' data-rp='y' value='${esc(R.y)}' min='2000' max='2100'>`:R.mode==='event'?`<label>Event</label><select data-rp='e'><option value=''>Choose an event…</option>${evOpts}</select>`:''}</div>
+ <label>Include</label><div class='chips'>${chip('rpstat','done',R.st==='done','Done')}${chip('rpstat','doing',R.st==='doing','In progress')}${chip('rpstat','both',R.st==='both','Both')}</div>
+ <p class='meta' style='margin-top:12px'><b id='rp-n'>${n}</b> task${n===1?'':'s'} match${R.mode==='event'&&!R.e?' (choose an event first)':''}.</p>${rpMsg?`<p class='meta'>${esc(rpMsg)}</p>`:''}
+ <button class='btn' data-act='download'>Download Excel report</button></div>`}
+function doDownload(){
+ const rows=reportRows();
+ if(!rows.length){rpMsg='No tasks match those choices.';render();return}
+ if(!window.XLSX){rpMsg='The Excel tool could not load. Check your connection and try again.';render();return}
+  const ws=XLSX.utils.aoa_to_sheet([['Event','Event date','Our role','Task','Status','Who','Started','Completed','Due']].concat(rows.map(r=>[r[0],uk(r[1]),r[2],r[3],r[4],r[5],uk(r[6]),uk(r[7]),uk(r[8])])));
+ ws['!cols']=[28,12,16,50,12,16,12,12,12].map(w=>({wch:w}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Tasks');
+ const label=R.mode==='month'?R.m:R.mode==='year'?R.y:R.mode==='event'?((events.find(e=>e.id===R.e)||{}).name||'event'):'all';
+ XLSX.writeFile(wb,('Events report - '+label+'.xlsx').replace(/[^\w .\-]/g,''));rpMsg='Report downloaded.';render();
+}
+function peopleView(){
+ return `<p class='meta'>Add anyone who might be given a task. They appear as an assign button on every task. Harvey and Jan are always there. Keep “Chase for updates” ticked for people outside your team so their tasks appear under Follow-ups.</p>
+ <div class='panel'><div class='trow' style='grid-template-columns:1fr 170px 32px'><b>Harvey</b><span class='meta'>Team</span><span></span></div><div class='trow' style='grid-template-columns:1fr 170px 32px'><b>Jan</b><span class='meta'>Team</span><span></span></div>
+ ${people.map(p=>`<div class='trow' data-pid='${p.id}' style='grid-template-columns:1fr 170px 32px'><input data-pf='name' value='${esc(p.name)}'><label style='margin:0;display:flex;gap:6px;align-items:center'><input type='checkbox' data-pf='chase' style='width:auto' ${p.chase!==false?'checked':''}>Chase for updates</label><button class='x' data-act='delperson' title='Remove'>${confirmP===p.id?'?':'×'}</button></div>`).join('')}
+ <div class='row' style='margin-top:14px'><div style='flex:1;min-width:200px'><label>Add a person</label><input id='np-n' placeholder='Name'></div><label style='display:flex;gap:6px;align-items:center;margin-bottom:8px'><input type='checkbox' id='np-c' style='width:auto' checked>Chase for updates</label><button class='btn' data-act='addperson'>Add</button></div>
+ ${confirmP?`<p class='note'>Click the ? again to remove ${esc((people.find(p=>p.id===confirmP)||{}).name||'them')}. Tasks already given to them will show as “Former team member”.</p>`:''}</div>`}
+function head(){
+ return `<header><h1>Events Tracker</h1><div class="row" style="align-items:center"><div class="tabs">
+ <button class="tab ${tab==='events'?'on':''}" data-act="tab" data-v="events">Events</button>
+ <button class="tab ${tab==='tasks'?'on':''}" data-act="tab" data-v="tasks">All tasks</button>
+ <button class="tab ${tab==='follow'?'on':''}" data-act="tab" data-v="follow">Follow-ups${fuDue()?` (${fuDue()})`:''}</button>
+ <button class="tab ${tab==='tpl'?'on':''}" data-act="tab" data-v="tpl">Templates</button>
+ <button class="tab ${tab==='report'?'on':''}" data-act="tab" data-v="report">Report</button>
+ <button class="tab ${tab==='people'?'on':''}" data-act="tab" data-v="people">People</button></div>
+ <button class="btn" data-act="new">+ New event</button>${live?'<button class="btn ghost" data-act="signout">Sign out</button>':''}</div></header>`}
+function chips(){return `<div class="chips">${['all',...Object.keys(PEOPLE)].map(k=>`<button class="chip ${filter===k?'on':''}" data-act="filter" data-v="${k}">${k==='all'?'Everyone':esc(PEOPLE[k])}</button>`).join('')}</div>`}
+function listView(){
+ const s=stats(events);
+ let list=[...events].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+ if(filter!=='all')list=list.filter(e=>(e.tasks||[]).some(match));
+ return fuBanner()+`<div class="stats"><div class="stat"><b>${events.length}</b><span>Events</span></div><div class="stat"><b>${s.a}</b><span>To do</span></div><div class="stat"><b>${s.b}</b><span>In progress</span></div><div class="stat"><b>${s.c}</b><span>Done</span></div></div>
+ <div class="bar">${chips()}</div>
+ ${list.length?`<div class="grid">${list.map(e=>{const ts=e.tasks||[],d=ts.filter(t=>t.s==='done').length,mine=ts.filter(t=>match(t)&&t.s!=='done').length;
+ return `<button class="card" data-act="open" data-ev="${e.id}"><span class="badge">${esc(ROLES[e.role]||ROLES.custom)}</span><h3>${esc(e.name)}</h3><div class="meta">${fmt(e.date)}${e.venue?' · '+esc(e.venue):''}</div>
+ <div class="prog"><i style="width:${ts.length?d/ts.length*100:0}%"></i></div><div class="meta">${d}/${ts.length} tasks done${filter!=='all'?` · ${mine} open for ${filter==='none'?'nobody':PEOPLE[filter]}`:''}</div></button>`}).join('')}</div>`
+ :`<div class="empty">${events.length?'No events with tasks for this person.':'No events yet. Click “+ New event” to add your first one.'}</div>`}`}
+function tasksView(){
+ const rows=[];events.forEach(e=>(e.tasks||[]).forEach(t=>{if(match(t))rows.push([e,t])}));
+ const order={doing:0,todo:1,done:2};
+ rows.sort((a,b)=>order[a[1].s]-order[b[1].s]||(a[1].due||'9999').localeCompare(b[1].due||'9999')||(a[0].date||'9999').localeCompare(b[0].date||'9999'));
+ return `<div class="bar">${chips()}<span class="meta">${rows.length} task${rows.length===1?'':'s'}</span></div><div class="panel" style="padding:4px 16px">${rows.length?rows.map(([e,t])=>taskRow(e,t,true)).join(''):'<div class="empty">No tasks to show.</div>'}</div>`}
+function detailView(){
+ const e=events.find(x=>x.id===sel);if(!e){sel=null;return listView()}
+ const ts=e.tasks||[];
+ return `<p><button class="btn ghost" data-act="back">← All events</button></p>
+ <div class="panel" data-ev="${e.id}"><div class="fields">
+ <div><label>Event name</label><input data-ef="name" value="${esc(e.name)}"></div>
+ <div><label>Date</label><input type="date" data-ef="date" value="${esc(e.date)}"></div>
+ <div><label>Venue / location</label><input data-ef="venue" value="${esc(e.venue)}"></div>
+ <div><label>Our role</label><select data-ef="role">${Object.keys(ROLES).map(k=>`<option value="${k}" ${e.role===k?'selected':''}>${esc(ROLES[k])}</option>`).join('')}</select></div>
+ <div><label>Organiser / main contact</label><input data-ef="contact" value="${esc(e.contact)}"></div>
+ <div><label>Time</label><input data-ef="time" value="${esc(e.time)}" placeholder="e.g. 18:00–21:00"></div></div>
+ <div style="margin-top:10px"><label>Notes and key info</label><textarea data-ef="info">${esc(e.info)}</textarea></div></div>
+ <div class="panel" data-ev="${e.id}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><strong>Tasks (${ts.filter(t=>t.s==='done').length}/${ts.length} done)</strong>${chips()}</div>
+ ${ts.filter(match).map(t=>taskRow(e,t,false)).join('')||'<div class="empty">No tasks here yet.</div>'}
+ <div class="row" style="margin-top:12px"><div style="flex:1;min-width:200px"><label>Add a task</label><input id="newtask" placeholder="What needs doing?"></div><button class="btn" data-act="addtask">Add</button></div>
+ <div class="row" style="margin-top:12px"><div><label>Add tasks from a template</label><select id="tpl">${Object.keys(tpls).map(k=>`<option value="${k}">${esc(tpls[k].name)}</option>`).join('')}</select></div><button class="btn ghost" data-act="applytpl">Add template tasks</button></div></div>
+ <button class="btn danger" data-act="delev" data-ev="${e.id}">${confirmDel?'Click again to delete this event':'Delete event'}</button>`}
+function modalView(){
+ return `<div class="modal"><div class="panel"><h2 style="margin-top:0;font:600 20px Georgia,serif">New event</h2><div class="fields">
+ <div><label>Event name</label><input id="n-name"></div><div><label>Date</label><input type="date" id="n-date"></div>
+ <div><label>Venue / location</label><input id="n-venue"></div><div><label>Organiser / main contact</label><input id="n-contact"></div></div>
+ <div style="margin-top:10px"><label>Our role (picks the starting task list)</label><select id="n-role">${Object.keys(ROLES).map(k=>`<option value="${k}">${esc(ROLES[k])}</option>`).join('')}</select></div>
+ <div style="margin-top:10px"><label>Notes</label><textarea id="n-info"></textarea></div>
+ <div class="row" style="margin-top:14px"><button class="btn" data-act="create">Create event</button><button class="btn ghost" data-act="cancel">Cancel</button></div></div></div>`}
+function render(){if(booting){document.getElementById('app').innerHTML='<p class="meta">Loading…</p>';return}if(needLogin){document.getElementById('app').innerHTML=loginView();return}
+ const keep=document.activeElement&&document.activeElement.id;
+ const body=sel?detailView():tab==='tasks'?tasksView():tab==='follow'?followView():tab==='tpl'?tplView():tab==='report'?reportView():tab==='people'?peopleView():listView();
+ document.getElementById('app').innerHTML=head()+(db?'':'<p class="note">Shared saving isn’t available in this view, so changes will be lost on reload.</p>')+(loadErr?'<p class="note">Having trouble reaching saved data; what you see may be out of date.</p>':'')+(saveErr?`<p class="note">${esc(saveErr)}</p>`:'')+body+(!sel&&tab==='events'?contacts():'')+(modal?modalView():'');
+ if(keep){const el=document.getElementById(keep);if(el)el.focus()}}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act,row=b.closest('[data-t]'),evEl=b.closest('[data-ev]'),ev=evEl&&events.find(x=>x.id===evEl.dataset.ev);
+ if(a!=='delev'&&a!=='resettpl'&&a!=='deltpl')confirmDel=false;if(a!=='delperson')confirmP='';
+ if(a==='tab'){tab=b.dataset.v;sel=null;render()}
+ else if(a==='filter'){filter=b.dataset.v;render()}
+ else if(a==='open'){sel=b.dataset.ev;render();window.scrollTo(0,0)}
+ else if(a==='back'){sel=null;render()}
+ else if(a==='new'){modal=true;render()}
+ else if(a==='cancel'){modal=false;render()}
+ else if(a==='create'){
+  const v=id=>document.getElementById(id).value.trim(),name=v('n-name');
+  if(!name){document.getElementById('n-name').focus();return}
+  const role=document.getElementById('n-role').value;
+  const n={id:uid(),name,date:v('n-date'),venue:v('n-venue'),contact:v('n-contact'),info:v('n-info'),role,tasks:(tpls[role]?tpls[role].tasks:[]).map(x=>mk(x.t,x.d,v('n-date')))};
+  events.push(n);modal=false;sel=n.id;save(n);window.scrollTo(0,0)}
+ else if(a==='cycle'&&ev){const t=ev.tasks.find(x=>x.id===row.dataset.t);const n=t.s==='todo'?'doing':t.s==='doing'?'done':'todo';if(n==='doing'){t.ip=today();t.dn=''}else if(n==='done'){t.dn=today();if(!t.ip)t.ip=today()}else{t.ip='';t.dn=''}t.s=n;save(ev)}
+ else if(a==='assign'&&ev){const t=ev.tasks.find(x=>x.id===row.dataset.t),v=b.dataset.v;t.o=t.o===v?'none':v;if(needsChase(t)&&!t.fu)t.fu=addDays(today(),3);save(ev)}
+ else if(a==='tplsel'){tplSel=b.dataset.v;render()}
+ else if(a==='newtpl'){const k='t'+uid();tpls[k]={name:'New template',tasks:[]};tplSel=k;saveTpl(k)}
+ else if(a==='addtt'){const t=document.getElementById('ntt').value.trim(),d=document.getElementById('ntd').value;if(t){tpls[tplSel].tasks.push({t,d:d===''?null:Number(d)});saveTpl(tplSel)}}
+ else if(a==='deltt'){tpls[tplSel].tasks.splice(+b.closest('[data-i]').dataset.i,1);saveTpl(tplSel)}
+ else if(a==='resettpl'){if(!confirmDel){confirmDel=true;render();return}confirmDel=false;tpls[tplSel]=defTpls()[tplSel];if(db&&live)db.collection('templates').doc(tplSel).delete().catch(()=>{});syncRoles();render()}
+ else if(a==='deltpl'){if(!confirmDel){confirmDel=true;render();return}confirmDel=false;const k=tplSel;delete tpls[k];tplSel=Object.keys(tpls)[0];if(db&&live)db.collection('templates').doc(k).delete().catch(()=>{});syncRoles();render()}
+ else if(a==='rpmode'){R.mode=b.dataset.v;rpMsg='';render()}
+ else if(a==='rpstat'){R.st=b.dataset.v;rpMsg='';render()}
+ else if(a==='download'){doDownload()}
+ else if(a==='signout'){sb.auth.signOut().then(()=>location.reload())}
+ else if(a==='addperson'){const n=document.getElementById('np-n').value.trim();if(n){const id='p'+uid();people.push({id,name:n,chase:document.getElementById('np-c').checked});syncPeople();put('people',id,people.find(p=>p.id===id));render()}}
+ else if(a==='delperson'){const id=b.closest('[data-pid]').dataset.pid;if(confirmP!==id){confirmP=id;render();return}confirmP='';people=people.filter(p=>p.id!==id);syncPeople();if(db&&live)db.collection('people').doc(id).delete().catch(()=>{});render()}
+ else if(a==='deltask'&&ev){ev.tasks=ev.tasks.filter(x=>x.id!==row.dataset.t);save(ev)}
+ else if(a==='chased'&&ev){const t=ev.tasks.find(x=>x.id===row.dataset.t);t.lc=today();t.fu=addDays(today(),3);save(ev)}
+ else if(a==='addtask'&&ev){const i=document.getElementById('newtask');if(i.value.trim()){(ev.tasks=ev.tasks||[]).push(mk(i.value.trim()));save(ev)}}
+ else if(a==='applytpl'&&ev){const k=document.getElementById('tpl').value;(ev.tasks=ev.tasks||[]);(tpls[k]?tpls[k].tasks:[]).forEach(x=>{if(!ev.tasks.some(t=>t.t===x.t))ev.tasks.push(mk(x.t,x.d,ev.date))});save(ev)}
+ else if(a==='delev'){
+  if(!confirmDel){confirmDel=true;render();return}
+  confirmDel=false;events=events.filter(x=>x.id!==b.dataset.ev);sel=null;
+  if(db&&live)db.collection('events').doc(b.dataset.ev).delete().catch(()=>{});render()}
+});
+document.addEventListener('change',e=>{
+ const d=e.target.dataset;
+ if(d.rp){R[d.rp]=e.target.value;const n=document.getElementById('rp-n');if(n)n.textContent=reportRows().length;return}
+ if(d.pf){const id=e.target.closest('[data-pid]').dataset.pid,p=people.find(x=>x.id===id);if(!p)return;if(d.pf==='name')p.name=e.target.value.trim()||p.name;else p.chase=e.target.checked;syncPeople();put('people',id,p);return}
+ if(d.tf){const k=e.target.closest('[data-tpl]').dataset.tpl,T=tpls[k];if(!T)return;
+  if(d.tf==='name'){T.name=e.target.value.trim()||T.name}else{const x=T.tasks[+e.target.closest('[data-i]').dataset.i];if(!x)return;if(d.tf==='t')x.t=e.target.value;else x.d=e.target.value===''?null:Number(e.target.value)}
+  syncRoles();put('templates',k,T);return}
+ const evEl=e.target.closest('[data-ev]'),ev=evEl&&events.find(x=>x.id===evEl.dataset.ev);if(!ev)return;
+ if(d.f){const t=ev.tasks.find(x=>x.id===e.target.closest('[data-t]').dataset.t);if(!t)return;t[d.f]=e.target.value}
+ else if(d.ef){ev[d.ef]=e.target.value}else return;
+ put('events',ev.id,ev)});
+const loginView=()=>`<header><h1>Events Tracker</h1></header><div class='panel' style='max-width:380px'><form id='lf'><label>Email</label><input id='lg-e' type='email' autocomplete='username'><label style='margin-top:10px'>Password</label><input id='lg-p' type='password' autocomplete='current-password'><p class='note' style='margin-top:10px'>${esc(authMsg)}</p><button class='btn' type='submit'>Sign in</button></form></div>`;
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='lf')return;e.preventDefault();
+ if(!sb){return}
+ const r=await sb.auth.signInWithPassword({email:document.getElementById('lg-e').value.trim(),password:document.getElementById('lg-p').value});
+ if(r.error){authMsg=r.error.message;render();return}
+ location.reload()});
+/* Small adapter so the rest of the page can read and write Supabase */
+function makeDb(sb){
+ const cache={events:{},templates:{},people:{}},subs={events:[],templates:[],people:[]};
+ const snap=c=>({docs:Object.entries(cache[c]).map(([id,d])=>({id,data:()=>d})),metadata:{}});
+ const fire=c=>subs[c].forEach(f=>f(snap(c)));
+ return{
+  collection:c=>({
+   doc:id=>({
+    set:async d=>{const r=await sb.from('records').upsert({col:c,id,data:clone(d),updated_at:new Date().toISOString()});if(r.error)throw r.error;cache[c][id]=clone(d);fire(c)},
+    delete:async()=>{const r=await sb.from('records').delete().eq('col',c).eq('id',id);if(r.error)throw r.error;delete cache[c][id];fire(c)}}),
+   onSnapshot:f=>{subs[c].push(f);f(snap(c));return()=>{}}}),
+  load:async()=>{const r=await sb.from('records').select('col,id,data');if(r.error)throw r.error;r.data.forEach(x=>{if(cache[x.col])cache[x.col][x.id]=x.data})},
+  listen:()=>sb.channel('records').on('postgres_changes',{event:'*',schema:'public',table:'records'},p=>{
+   const r=p.eventType==='DELETE'?p.old:p.new;if(!r||!cache[r.col])return;
+   if(p.eventType==='DELETE')delete cache[r.col][r.id];else cache[r.col][r.id]=clone(r.data);
+   fire(r.col)}).subscribe()
+ }}
+render();
+(async()=>{
+  try{
+  if(!window.supabase||SUPABASE_URL.indexOf('YOUR_')===0){booting=false;authMsg='Add your Supabase URL and key at the top of the script.';needLogin=true;render();return}
+  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const sess=(await sb.auth.getSession()).data.session;
+  if(!sess){booting=false;needLogin=true;render();return}
+  const c=makeDb(sb);await c.load();
+  db=c;live=true;booting=false;render();c.listen();
+  const timer=setTimeout(()=>{loadErr=true;render()},10000);
+  db.collection('events').onSnapshot(s=>{
+   clearTimeout(timer);
+   const ne=s.docs.map(d=>({...clone(d.data()||{}),id:d.id})).sort(byId);
+   const same=canon(ne)===canon([...events].sort(byId)),hadErr=loadErr;
+   loadErr=false;
+   if(same&&!hadErr)return;
+   events=ne;softRender();
+  },()=>{loadErr=true;render()});
+  db.collection('templates').onSnapshot(s=>{
+   const nt=defTpls();
+   s.docs.forEach(d=>{const x=clone(d.data()||{});nt[d.id]={name:x.name||'Template',tasks:norm(x.tasks)}});
+   if(canon(nt)===canon(tpls))return;
+   tpls=nt;syncRoles();softRender();
+  },()=>{});
+  db.collection('people').onSnapshot(s=>{
+   const np=s.docs.map(d=>({...clone(d.data()||{}),id:d.id}));
+   if(canon([...np].sort(byId))===canon([...people].sort(byId)))return;
+   people=np;syncPeople();softRender();
+  },()=>{});
+ }catch(e){booting=false;loadErr=true;render()}
+})();
+</script>
+</body>
+</html>
